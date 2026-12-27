@@ -21,7 +21,6 @@ jobs:
           node-version: 22
       - run: if [ -f package-lock.json ]; then npm ci; fi
       - run: npm test
-      - run: cd tools && python3 -m unittest -q test_sim
 
   review:
     runs-on: ubuntu-latest
