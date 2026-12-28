@@ -44,7 +44,7 @@ There is one car for the player, the evolved driver and training, with a `boost.
 Its fuel sense reads full until the tank is down to `evolve.fuelSense`.
 
 ## Tech stack
-Plain JavaScript (ES modules), with `three` and `@dimforge/rapier3d-compat` loaded in the browser from `node_modules` through an import map. Needs JSON import attributes: Node >= 20.10 for tests, and a recent browser (Chrome 123+, Safari 17.2+, Firefox 138+). Node's built-in test runner. `npm start` serves the files with Python's `http.server`.
+Plain JavaScript (ES modules), with `three` and `@dimforge/rapier3d-compat` loaded in the browser from `node_modules` through an import map. Needs JSON import attributes: Node >= 20.10 for tests, and a recent browser (Chrome 123+, Safari 17.2+, Firefox 138+). Node's built-in test runner. `npm start` serves the files with `serve.py` (Python's `http.server` with a longer connection queue).
 
 Layout: `game/` (the game and driver training), `test/`.
 
