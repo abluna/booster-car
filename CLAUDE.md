@@ -36,10 +36,8 @@ uses 31 inputs. It has nine outputs. The last two, slide and yaw,
 work the four side boosters (`sideThrottles` in `game/car.js`). `progress.js` pads training saved
 before those existed, so keep new outputs last.
 
-The player's tank is `player.fuelFactor` times `boost.fuel` (`car.tank`). The fuel sense reads
-full above a normal tank. `game/big-tank-drivers.json` holds one driver per track for that tank,
-watched with its own button and checked by `test/big-tank-drivers.test.js`. Training and the
-evolved driver have the normal tank. The `player` block is not part of the saved-training key.
+There is one car for the player, the evolved driver and training, with a `boost.fuel` tank.
+Its fuel sense reads full until the tank is down to `evolve.fuelSense`.
 
 ## Tech stack
 Plain JavaScript (ES modules), with `three` and `@dimforge/rapier3d-compat` loaded in the browser from `node_modules` through an import map. Needs JSON import attributes: Node >= 20.10 for tests, and a recent browser (Chrome 123+, Safari 17.2+, Firefox 138+). Node's built-in test runner. `npm start` serves the files with Python's `http.server`.

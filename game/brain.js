@@ -90,7 +90,7 @@ function jumpAhead(cfg, s) {
 
 /** What the driver knows, each value roughly within -1..1. */
 export function sense(car, cfg) {
-  const { track, drive, boost, evolve } = cfg;
+  const { track, drive, evolve } = cfg;
   const p = car.body.translation();
   const q = car.body.rotation();
   const forward = rotate(q, { x: 0, y: 0, z: 1 });
@@ -113,7 +113,7 @@ export function sense(car, cfg) {
     Math.sin(turn),
     Math.cos(turn),
     car.grounded() / 4,
-    Math.min(1, car.fuel / boost.fuel), // a bigger tank reads as full until it is down to a normal one
+    Math.min(1, car.fuel / evolve.fuelSense),
     p.y / HEIGHT_SCALE,
     v.y / CLIMB_SCALE,
     forward.y / TILT_SCALE,
