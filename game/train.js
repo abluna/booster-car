@@ -1,7 +1,8 @@
 // The training page: every car of the round on screen, the leader solid.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import cfg, { setupTrack } from './config.js';
+import cfg, { setupTrack, transferTo } from './config.js';
+import { TRACKS, trackInfo } from './tracks.js';
 import { outline } from './track.js';
 import { controlCamera } from './controls.js';
 import { formatTime } from './race.js';
@@ -79,13 +80,39 @@ async function main() {
     pauseButton.textContent = paused ? 'Resume' : 'Pause';
     pump();
   });
-  document.getElementById('reset').addEventListener('click', () => {
-    if (!confirm('Clear saved training for this track and start again?')) return;
-    progress.clear();
+  // Take the best driver to another track, replacing the training saved there.
+  const here = trackInfo(cfg.trackName);
+  const goButtons = TRACKS.filter((t) => t !== here).map(({ number, name, query }) => {
+    const button = document.createElement('button');
+    button.textContent = `Go to Track #${number}`;
+    button.addEventListener('click', () => {
+      const sure = confirm(
+        `Train Track #${number} from this track's best driver? The training saved for Track #${number} is replaced.`,
+      );
+      if (!sure) return;
+      if (!transferTo(name, state.best.genome)) return alert('Could not save, so nothing was changed.');
+      location.search = query;
+    });
+    document.getElementById('go').append(button);
+    return button;
+  });
+  const offer = () => goButtons.forEach((button) => {
+    button.disabled = !state.best;
+    button.title = state.best ? '' : 'Finish a round first';
+  });
+  offer();
+
+  function reload() {
     state = progress.load();
+    offer();
     drawChart();
     round.free();
     round = createRound(RAPIER, cfg, state.genomes);
+  }
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Clear saved training for this track and start again?')) return;
+    progress.clear();
+    reload();
   });
 
   function nextRound() {
@@ -95,7 +122,9 @@ async function main() {
     state.search = advance(state.search, draw(state.search, state.round, evolve), round.runners, cfg);
     state.round++;
     state.genomes = createDrivers(state.search, state.round, cfg);
-    progress.save(state);
+    // Another tab brought a driver here: carry on from that instead.
+    if (!progress.save(state)) return reload();
+    offer();
     drawChart();
     round.free();
     round = createRound(RAPIER, cfg, state.genomes);

@@ -190,3 +190,56 @@ test('drivers from before the side boosters keep all they learnt', () => {
   assert.ok(state.search.mean.slice(short).every((w) => w === 0), 'the new boosters start idle on average');
   assert.ok(state.search.variance.slice(short).every((v) => v === 1), 'and are free to be tried');
 });
+
+const driverFor = () => createProgress(memory().get, cfg).load().genomes[3];
+const longSeed = () => {
+  const { round, search, best } = trained(memory().get, trackConfig(cfg, 'long'));
+  return { round, search, best };
+};
+
+test('a transferred driver replaces the destination, seeded or not, and leads its first round', () => {
+  for (const name of ['clear', null, 'long']) {
+    const store = memory();
+    const config = trackConfig(cfg, name);
+    const seed = name === 'long' ? longSeed() : null;
+    trained(store.get, config);
+    const driver = driverFor();
+    assert.equal(createProgress(store.get, config, seed).transfer(driver), true);
+    const state = createProgress(store.get, config, seed).load();
+    assert.equal(state.round, 1, `${name}`);
+    assert.equal(state.best, null);
+    assert.deepEqual(state.history, []);
+    assert.deepEqual(state.genomes[0], driver, 'unchanged');
+    assert.equal(state.genomes.length, cfg.evolve.population);
+    assert.notDeepEqual(state.genomes[1], driver);
+  }
+});
+
+test('a transfer leaves the other tracks and every best lap alone', () => {
+  const store = memory();
+  trained(store.get);
+  const before = new Map(store.items);
+  store.items.set('booster-car-best-clear-1', '50');
+  createProgress(store.get, trackConfig(cfg, 'clear')).transfer(driverFor());
+  assert.equal(store.items.get('booster-car-drivers-2'), before.get('booster-car-drivers-2'));
+  assert.equal(store.items.get('booster-car-best-clear-1'), '50');
+});
+
+test('a transfer that cannot be saved says so', () => {
+  const full = () => ({ getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} });
+  assert.equal(createProgress(full, cfg).transfer(driverFor()), false);
+});
+
+test('training left open elsewhere does not overwrite a transfer', () => {
+  const store = memory();
+  const open = createProgress(store.get, cfg);
+  const state = open.load();
+  assert.equal(open.save(state), true);
+  createProgress(store.get, cfg).transfer(driverFor());
+  const after = store.items.get('booster-car-drivers-2');
+  assert.equal(open.save({ ...state, round: 9 }), false);
+  assert.equal(store.items.get('booster-car-drivers-2'), after);
+  const reloaded = open.load();
+  assert.equal(reloaded.round, 1);
+  assert.equal(open.save({ ...reloaded, round: 2 }), true);
+});

@@ -1,7 +1,7 @@
 // Breeding the next round of drivers from how the last one scored, by separable
 // CMA-ES: each round is drawn around one average driver, and every weight learns
 // how far it is worth varying. A genome is a plain array of network weights.
-import { genomeLength, rearWeights, coordinate } from './brain.js';
+import { genomeLength, rearWeights, coordinate, uncoordinate } from './brain.js';
 
 /** Repeatable random numbers in [0, 1) (mulberry32). */
 export function seeded(seed) {
@@ -33,16 +33,22 @@ const isHeld = ({ held }, k) => held !== null && k >= held[0] && k < held[1];
 /** The random steps of one round, the same every time for the same round. */
 export function draw(search, round, { seed, population }) {
   const rng = seeded(seed + round);
-  return Array.from({ length: population }, () => search.mean.map((_, k) => (isHeld(search, k) ? 0 : gaussian(rng))));
+  const steps = Array.from({ length: population }, () => search.mean.map((_, k) => (isHeld(search, k) ? 0 : gaussian(rng))));
+  // A carried driver is the centre itself.
+  if (search.carried) steps[0] = search.mean.map(() => 0);
+  return steps;
 }
 
 /** The drivers that those steps lead to. */
 export const breed = (search, steps, cfg) =>
-  steps.map((step) =>
-    coordinate(
-      step.map((z, k) => search.mean[k] + search.sigma * Math.sqrt(search.variance[k]) * z),
-      cfg,
-    ),
+  steps.map((step, i) =>
+    // Un-mixing and re-mixing rounds a little, and a little can end a lap.
+    search.carried && i === 0
+      ? [...search.carried]
+      : coordinate(
+          step.map((z, k) => search.mean[k] + search.sigma * Math.sqrt(search.variance[k]) * z),
+          cfg,
+        ),
   );
 
 /** A round of drivers for `search`. */
@@ -54,9 +60,16 @@ export const freshSearch = (cfg) => ({
   held: rearWeights(cfg),
 });
 
+/** A new search around a driver brought from another track. Its first round includes it unchanged. */
+export const carriedSearch = (genome, cfg) => ({
+  ...createSearch(genomeLength(cfg), cfg.evolve.sigma),
+  mean: uncoordinate(genome, cfg),
+  carried: [...genome],
+});
+
 /** Learn from a round, and let the rear booster in once enough laps have been finished. */
 export function advance(search, steps, runners, { evolve }) {
-  const next = learn(search, steps, runners.map((r) => r.score));
+  const { carried, ...next } = learn(search, steps, runners.map((r) => r.score));
   next.laps += runners.filter((r) => r.lapTime !== null).length;
   if (next.laps >= evolve.rearAfterLaps) next.held = null;
   return next;

@@ -180,3 +180,18 @@ export function coordinate(point, { evolve }) {
   }
   return genome;
 }
+
+/** The search point that `coordinate` turns into this genome. */
+export function uncoordinate(genome, { evolve }) {
+  const size = evolve.hidden + 1;
+  const first = genome.length - (BOOSTERS + SIDE_OUTPUTS) * size;
+  const t = evolve.boosterTrim;
+  const point = [...genome];
+  for (let i = 0; i < size; i++) {
+    const [a, b, c, d] = [0, 1, 2, 3].map((booster) => genome[first + booster * size + i]);
+    [a + b + c + d, (a + b - c - d) / t, (a - b + c - d) / t, (a - b - c + d) / t].forEach((sum, k) => {
+      point[first + k * size + i] = sum / 4;
+    });
+  }
+  return point;
+}
