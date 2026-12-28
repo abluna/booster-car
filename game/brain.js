@@ -90,7 +90,7 @@ function jumpAhead(cfg, s) {
 
 /** What the driver knows, each value roughly within -1..1. */
 export function sense(car, cfg) {
-  const { track, drive, boost, evolve } = cfg;
+  const { track, drive, evolve } = cfg;
   const p = car.body.translation();
   const q = car.body.rotation();
   const forward = rotate(q, { x: 0, y: 0, z: 1 });
@@ -113,7 +113,7 @@ export function sense(car, cfg) {
     Math.sin(turn),
     Math.cos(turn),
     car.grounded() / 4,
-    Math.min(1, car.fuel / boost.fuel), // a bigger tank reads as full until it is down to a normal one
+    Math.min(1, car.fuel / evolve.fuelSense),
     p.y / HEIGHT_SCALE,
     v.y / CLIMB_SCALE,
     forward.y / TILT_SCALE,
@@ -179,4 +179,19 @@ export function coordinate(point, { evolve }) {
     });
   }
   return genome;
+}
+
+/** The search point that `coordinate` turns into this genome. */
+export function uncoordinate(genome, { evolve }) {
+  const size = evolve.hidden + 1;
+  const first = genome.length - (BOOSTERS + SIDE_OUTPUTS) * size;
+  const t = evolve.boosterTrim;
+  const point = [...genome];
+  for (let i = 0; i < size; i++) {
+    const [a, b, c, d] = [0, 1, 2, 3].map((booster) => genome[first + booster * size + i]);
+    [a + b + c + d, (a + b - c - d) / t, (a - b + c - d) / t, (a - b - c + d) / t].forEach((sum, k) => {
+      point[first + k * size + i] = sum / 4;
+    });
+  }
+  return point;
 }

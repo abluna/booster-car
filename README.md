@@ -8,9 +8,14 @@ walls, and weave past eight half walls and posts. Get ready to jump again soon a
 Falling into either gap or touching down off the road returns you to your last checkpoint while
 the clock keeps running. The browser saves your best figure-eight time separately from oval times.
 
-The button at the top left switches to a longer 1,155 m figure-eight (`?track=long`) with eight
-jumps, twelve obstacles to steer around and eleven checkpoints. It keeps its own best time and
-training, and comes with a trained driver.
+There are three tracks, picked with the **#1**, **#2** and **#3** buttons at the top left:
+
+1. No obstacles: the same figure-eight with nothing on the road (`?track=clear`).
+2. Obstacles: the figure-eight described above.
+3. Longer: 1,155 m with eight jumps, twelve obstacles to steer around and eleven checkpoints
+   (`?track=long`). It comes with a trained driver.
+
+Each keeps its own best time and training.
 
 ## Run it
 
@@ -43,8 +48,7 @@ browser (Chrome 123+, Safari 17.2+, Firefox 138+) and, for the tests, Node 20.10
 | Scroll | Zoom |
 | Double-click | Put the camera back |
 
-**Watch big-tank driver** shows a driver with a tank five times the normal size
-(`game/big-tank-drivers.json`). When you drive, you have that tank too. The evolved driver, and training, have the normal one.
+Everyone drives the same car: you, the evolved driver and the cars in training.
 Fuel refills while at least two wheels are on the ground and neither a wheel booster (jump or tilt) nor the rear booster is
 firing; the side boosters can stay on. Tuning numbers
 and the original track are in `game/config.json`; the long track is in `game/long-track.json`.
@@ -52,7 +56,8 @@ and the original track are in `game/config.json`; the long track is in `game/lon
 ### Training a driver
 
 At http://localhost:8000/game/train.html, 100 cars at a time learn to drive the track with a small neural
-network. Press **Max** for full speed. Each run has a three-minute limit in simulated time.
+network. Press **Max** for full speed. **Go to Track #** takes this
+track's best driver to another track and trains from it there, replacing that track's training. Each run has a three-minute limit in simulated time.
 If the original track changes, the browser keeps the learned weights and clears the old scores;
 the long track instead starts again from its shipped driver. Back in the game, **Watch evolved driver** replays the best one. In the driver's view a panel
 shows what the network senses and which controls it is using.

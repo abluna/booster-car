@@ -5,18 +5,22 @@
 
 ### Figure-eight tracks
 
-The original 14 m road in `game/config.json` runs 845.76 m around two 270° bends and
+Track #2, the original 14 m road in `game/config.json` runs 845.76 m around two 270° bends and
 through one flat junction twice. It has two gaps, three full walls and nine gates including
-the finish. The switch on either page selects `?track=long`. `game/long-track.json` sets
+the finish. Track #1 (`?track=clear`) is the same road without walls or gaps; `?track=long` is track #3. `game/long-track.json` sets
 the 86 m radius (1,154.53 m lap) and scenery overrides. Each lobe has a gap and a full
 wall on the way out, six obstacles to steer around on the bend and two full walls on the
 way back. Eleven gates include a respawn before each jump and the finish.
 
-`game/tracks.js` resolves the config and storage keys. `game/config.js` reads the URL,
+`game/tracks.js` lists the three tracks and resolves their config and storage keys. `game/config.js` reads the URL,
 wires the switch and links, and shares the selection with the game, training and drawing.
 Keep the original config's JSON identical, including key order, for saved drivers.
 The original training and lap keys are `booster-car-drivers-2` and `booster-car-best-eight-1`.
-The long track uses `booster-car-drivers-long-1` and `booster-car-best-long-1`.
+The long track uses `booster-car-drivers-long-1` and `booster-car-best-long-1`, and the
+empty one `booster-car-drivers-clear-1` and `booster-car-best-clear-1`.
+The training page can carry the best driver to another track (`progress.transfer`): the
+search restarts around it (`carriedSearch`), its first round includes it unchanged, and a tab
+left open on that track may not save over it.
 `game/long-driver.json` holds a trained long-track save
 `{ round, best, search }` to seed watching and training when no valid save exists or after
 Start over. The original has no seed. See `test/tracks.test.js`, `test/long-driver.test.js`, `test/track.test.js`
@@ -36,13 +40,11 @@ uses 31 inputs. It has nine outputs. The last two, slide and yaw,
 work the four side boosters (`sideThrottles` in `game/car.js`). `progress.js` pads training saved
 before those existed, so keep new outputs last.
 
-The player's tank is `player.fuelFactor` times `boost.fuel` (`car.tank`). The fuel sense reads
-full above a normal tank. `game/big-tank-drivers.json` holds one driver per track for that tank,
-watched with its own button and checked by `test/big-tank-drivers.test.js`. Training and the
-evolved driver have the normal tank. The `player` block is not part of the saved-training key.
+There is one car for the player, the evolved driver and training, with a `boost.fuel` tank.
+Its fuel sense reads full until the tank is down to `evolve.fuelSense`.
 
 ## Tech stack
-Plain JavaScript (ES modules), with `three` and `@dimforge/rapier3d-compat` loaded in the browser from `node_modules` through an import map. Needs JSON import attributes: Node >= 20.10 for tests, and a recent browser (Chrome 123+, Safari 17.2+, Firefox 138+). Node's built-in test runner. `npm start` serves the files with Python's `http.server`.
+Plain JavaScript (ES modules), with `three` and `@dimforge/rapier3d-compat` loaded in the browser from `node_modules` through an import map. Needs JSON import attributes: Node >= 20.10 for tests, and a recent browser (Chrome 123+, Safari 17.2+, Firefox 138+). Node's built-in test runner. `npm start` serves the files with `serve.py` (Python's `http.server` with a longer connection queue).
 
 Layout: `game/` (the game and driver training), `test/`.
 

@@ -137,3 +137,15 @@ test('a rear booster with no weights stays off, and a slight wish does not fire 
   assert.equal(fire(0.3), 0);
   assert.equal(fire(5), 1);
 });
+
+test('the fuel sense reads full until the tank is down to evolve.fuelSense', () => {
+  const car = settled(cfg.start);
+  const fuel = (level) => {
+    car.fuel = level;
+    return sense(car, cfg)[15];
+  };
+  assert.equal(cfg.boost.fuel, 500);
+  assert.equal(fuel(cfg.boost.fuel), 1);
+  assert.equal(fuel(100), 1);
+  assert.equal(fuel(50), 0.5);
+});

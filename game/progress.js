@@ -1,7 +1,7 @@
 // Training progress, kept in storage when the browser allows it. Like the best
 // lap, training must carry on if storage is blocked, full or holds nonsense.
 import { genomeLength, inputCount, sideWeights } from './brain.js';
-import { freshSearch, createDrivers } from './evolve.js';
+import { freshSearch, carriedSearch, createDrivers } from './evolve.js';
 import { trackInfo } from './tracks.js';
 
 export function createProgress(getStorage, cfg, initial = null) {
@@ -23,7 +23,7 @@ export function createProgress(getStorage, cfg, initial = null) {
   }
   // Everything that decides how a driver drives and scores: all but the drawing,
   // and the settings that only steer the search or the page.
-  const { trackName, player, render, camera, cockpit, insight, evolve: _, ...world } = cfg;
+  const { trackName, render, camera, cockpit, insight, evolve: _, ...world } = cfg;
   const key = trackInfo(trackName).driverKey;
   const { population, seed, sigma, boosterTrim, rearAfterLaps, speeds, faintOpacity, maxChunk, marker, ...rules } = evolve;
   const track = JSON.stringify([world, rules]);
@@ -44,15 +44,30 @@ export function createProgress(getStorage, cfg, initial = null) {
     history: [], // { round, score } of each finished round's leader
   });
 
+  // How many times a driver has been brought to this track, and how many of
+  // those this page has seen. A page that is behind must not save over one.
+  let seen = null;
+  const transfers = () => {
+    try {
+      return JSON.parse(getStorage().getItem(key))?.transfer ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+  const write = (transfer, { round, search, best, history }) =>
+    getStorage().setItem(key, JSON.stringify({ shape, track, transfer, round, search, best, history }));
+
   return {
     load() {
+      seen = transfers();
       try {
         const saved = grow(JSON.parse(getStorage().getItem(key)));
         const { round, search, best } = saved;
         if (saved.shape !== shape || !valid(saved)) return fresh();
         // A score from another track or car, or scored another way, says nothing here.
         const sameTrack = saved.track === track;
-        if (seeded && (!sameTrack || !hasBest(best))) return fresh();
+        // A driver just brought here has no best yet, and still replaces the seed.
+        if (seeded && (!sameTrack || (!hasBest(best) && !search.carried))) return fresh();
         const keep = sameTrack && best && fits(best.genome);
         const rounds = sameTrack && Array.isArray(saved.history) ? saved.history : [];
         const history = rounds.filter((h) => Number.isFinite(h?.round) && Number.isFinite(h?.score));
@@ -61,11 +76,25 @@ export function createProgress(getStorage, cfg, initial = null) {
         return fresh();
       }
     },
-    save({ round, search, best, history }) {
+    /** False if a driver was brought here since `load`, so this training is out of date. */
+    save(state) {
+      const now = transfers();
+      if (seen !== null && now !== seen) return false;
       try {
-        getStorage().setItem(key, JSON.stringify({ shape, track, round, search, best, history }));
+        write(now, state);
       } catch {
         // Kept for this visit only.
+      }
+      return true;
+    },
+    /** Replace what is saved with a new start from `genome`. False if it could not be saved. */
+    transfer(genome) {
+      if (!fits(genome)) return false;
+      try {
+        write(transfers() + 1, { round: 1, search: carriedSearch(genome, cfg), best: null, history: [] });
+        return true;
+      } catch {
+        return false;
       }
     },
     clear() {

@@ -206,17 +206,3 @@ test('the tank does not refill while the rear booster fires', () => {
   run(world, car, { rear: true }, 0.25);
   assert.ok(car.fuel < 10, `fuel ${car.fuel}`);
 });
-
-test('a car with a bigger tank boosts for longer, and refills to its own size', () => {
-  const { world, car } = setup();
-  car.tank = 5 * cfg.boost.fuel;
-  car.reset();
-  assert.equal(car.fuel, car.tank);
-  run(world, car, { rear: true }, 8); // more than a normal tank lasts
-  assert.equal(car.rearBoost, 1);
-  assert.ok(car.fuel < car.tank - cfg.boost.fuel);
-  car.reset();
-  car.fuel -= 10;
-  run(world, car, {}, 2);
-  assert.equal(car.fuel, car.tank);
-});

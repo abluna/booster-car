@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cfg from '../game/config.json' with { type: 'json' };
 import { genomeLength, rearWeights, coordinate } from '../game/brain.js';
-import { createSearch, draw, learn, advance, breed, freshSearch, createDrivers } from '../game/evolve.js';
+import { createSearch, carriedSearch, draw, learn, advance, breed, freshSearch, createDrivers } from '../game/evolve.js';
 
 const settings = { seed: 1, population: 20 };
 
@@ -60,4 +60,21 @@ test('the rear booster is held at zero until enough laps are finished', () => {
   search = round(search, 1);
   assert.ok(createDrivers(search, 3, cfg).every((g) => rear(g).some((w) => w !== 0)), 'let in');
   assert.notDeepEqual(rear(round(search, 0).mean), rear(search.mean), 'and learning too');
+});
+
+test('a search from a carried driver tries it unchanged once, then learns around it', () => {
+  const driver = createDrivers(freshSearch(cfg), 5, cfg)[2];
+  const search = carriedSearch(driver, cfg);
+  assert.equal(search.held, null);
+  const steps = draw(search, 1, cfg.evolve);
+  const drivers = breed(search, steps, cfg);
+  assert.deepEqual(drivers[0], driver);
+  assert.ok(drivers[1].some((w, i) => w !== driver[i]));
+  // The un-mixed mean stands for the same driver.
+  const centre = coordinate(search.mean, cfg);
+  assert.ok(centre.every((w, i) => Math.abs(w - driver[i]) < 1e-9));
+  const runners = drivers.map((_, i) => ({ score: i, lapTime: null }));
+  const next = advance(search, steps, runners, cfg);
+  assert.equal(next.carried, undefined);
+  assert.notDeepEqual(createDrivers(next, 2, cfg)[0], driver);
 });
